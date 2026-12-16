@@ -1,125 +1,213 @@
+const arena = document.getElementById('arena');
+const circle = document.getElementById('circle');
+const intro = document.getElementById('intro');
+const results = document.getElementById('results');
 const startBtn = document.getElementById('start');
 const restartBtn = document.getElementById('restart');
-const circle = document.getElementById('circle');
 const scoreText = document.getElementById('score');
 const timerText = document.getElementById('timer');
-const playerNameInput = document.getElementById('playerName'); 
-const toggleMusicBtn = document.getElementById('toggle-music'); 
+const comboText = document.getElementById('combo');
+const highScoreText = document.getElementById('highScoreText');
+const speech = document.querySelector('.speech');
 const volumeSlider = document.getElementById('volumeSlider');
 const volumeIcon = document.getElementById('volume-icon');
-const sfxtoggleMusicBtn = document.getElementById('sfxToggle');
-const voicetoggleSoundBtn = document.getElementById('voiceToggle');
-const congratsMessage = document.getElementById('congratsMessage');
-const highScoreText = document.getElementById('highScoreText');
+const sfxToggle = document.getElementById('sfxToggle');
+const voiceToggle = document.getElementById('voiceToggle');
 
 const clickSound = new Audio('assets/audio/click.mp3');
 const backgroundMusic = new Audio('assets/audio/music.mp3');
-const helloAudio = new Audio('assets/audio/hello.wav');
-const niceAudio = new Audio('assets/audio/ntmy.wav');
-const readytpAudio = new Audio('assets/audio/readytp.wav');
-const tapmeAudio = new Audio('assets/audio/tapme.wav');
-const greatAudio = new Audio('assets/audio/greatjob.wav');
-const awnsomeAudio = new Audio('assets/audio/awnsome.wav');
-const jayAudio = new Audio('assets/audio/yay.wav');
-const sogoodAudio = new Audio('assets/audio/sogood.wav');
 const perfectAudio = new Audio('assets/audio/perfect.wav');
-const loveitAudio = new Audio('assets/audio/loveit.wav');
 const winAudio = new Audio('assets/audio/win.wav');
+const greetings = [
+  { text: 'Hello! 👋', audio: new Audio('assets/audio/hello.wav') },
+  { text: 'Nice to meet you!', audio: new Audio('assets/audio/ntmy.wav') },
+  { text: 'Ready to play?', audio: new Audio('assets/audio/readytp.wav') },
+  { text: 'Tap me if you can! 😉', audio: new Audio('assets/audio/tapme.wav') },
+];
+
+const roundDuration = 30_000;
+const comboWindow = 1_500;
+const comboThreshold = 5;
+const startingSize = 100;
+const minimumSize = 48;
 
 let score = 0;
-let timeLeft = 30;
+let highScore = loadHighScore();
+let combo = 0;
+let longestCombo = 0;
+let lastHitAt = -Infinity;
+let circleSize = startingSize;
 let playing = false;
-let musicPlaying = true; 
+let roundEndsAt = 0;
 let countdown;
-let circleSize = 100;
-let highScore = parseInt(localStorage.getItem('highScore') || '0'); 
-let idleTalkingInterval;
-let idleTalkingIndex = 0;
-let sfxEnabled = true;
-let voiceEnabled = true;
+let comboTimeout;
+let speechTimeout;
+let activeVoice;
+let greetingIndex = 0;
 
-restartBtn.style.display = 'none';
+function loadHighScore() {
+  try {
+    return Number.parseInt(localStorage.getItem('highScore'), 10) || 0;
+  } catch {
+    return 0;
+  }
+}
 
 function startGame() {
+  if (playing) return;
+
+  const fromKeyboard = document.activeElement === startBtn || document.activeElement === restartBtn;
+  clearInterval(greetingsInterval);
+  stopFireworksAnimation();
+  clearTimeout(speechTimeout);
+  speech.style.opacity = 0;
+  activeVoice?.pause();
+  intro.hidden = true;
+  results.hidden = true;
+  arena.dataset.state = 'playing';
+  circle.hidden = false;
+  circle.disabled = false;
+
   score = 0;
-  timeLeft = 30;
+  longestCombo = 0;
+  resetCombo();
+  circleSize = startingSize;
+  scoreText.textContent = '0';
+  timerText.textContent = '30s';
   playing = true;
-  circleSize = 100;
-  stopIdleTalking();
-
-  scoreText.textContent = 'Score: 0';
-  timerText.textContent = 'Time: 30';
-  scoreText.style.display = 'block';
-  timerText.style.display = 'block';
-  startBtn.style.display = 'none';
-  restartBtn.style.display = 'none';
-  highScoreText.style.display = 'block';
-  sfxtoggleMusicBtn.parentElement.style.display = 'none';
-  voicetoggleSoundBtn.parentElement.style.display = 'none';
-  document.querySelector('.volume-control').style.display = 'none';
-
+  roundEndsAt = performance.now() + roundDuration;
   moveCircle();
+  countdown = setInterval(updateTimer, 100);
 
-  countdown = setInterval(() => {
-    timeLeft--;
-    timerText.textContent = 'Time: ' + timeLeft;
+  if (fromKeyboard) circle.focus({ preventScroll: true });
+}
 
-    if (timeLeft <= 0) {
-      endGame();
-    }
-  }, 1000); 
-
-  circle.addEventListener('click', circleClickHandler);
+function updateTimer(now = performance.now()) {
+  const secondsLeft = Math.max(0, Math.ceil((roundEndsAt - now) / 1000));
+  timerText.textContent = secondsLeft + 's';
+  if (secondsLeft === 0) endGame();
 }
 
 function endGame() {
   clearInterval(countdown);
+  clearTimeout(comboTimeout);
+  clearTimeout(speechTimeout);
   playing = false;
-  timerText.textContent = 'Time: 0 - Game Over!';
-  restartBtn.style.display = 'inline-block';
-  circle.style.display = 'none';
-  circle.removeEventListener('click', circleClickHandler);
-  document.querySelector('.volume-control').style.display = 'block';
-  sfxtoggleMusicBtn.parentElement.style.display = 'block';
-  voicetoggleSoundBtn.parentElement.style.display = 'block';
-  saveScore(score);
-}
+  speech.style.opacity = 0;
+  arena.dataset.state = 'results';
+  circle.hidden = true;
+  circle.disabled = true;
 
-function saveScore(score) {
-  if (score > highScore) {
+  const newRecord = score > highScore;
+  if (newRecord) {
     highScore = score;
-    localStorage.setItem('highScore', highScore);
-    highScoreText.textContent = 'High Score: ' + highScore; 
-    showCongratsThenFireworks(score);
+    try {
+      localStorage.setItem('highScore', String(highScore));
+    } catch {
+      // The record still works for the current page when storage is unavailable.
+    }
+    highScoreText.textContent = highScore;
+  }
+
+  document.getElementById('results-title').textContent = newRecord ? 'New high score!' : 'Time’s up!';
+  document.getElementById('results-score').textContent = 'Score: ' + score;
+  document.getElementById('results-best').textContent = 'Best score: ' + highScore;
+  document.getElementById('results-combo').textContent = 'Longest combo: ' + longestCombo;
+  results.hidden = false;
+  restartBtn.focus({ preventScroll: true });
+
+  if (newRecord) {
+    playVoice(winAudio);
+    startFireworksAnimation();
   }
 }
 
-function showCongratsThenFireworks(score) {
-  hideUI();
-  congratsMessage.textContent = `🎉 New High Score: ${score} 🎉`;
-  congratsMessage.style.display = 'block';
+function resetCombo() {
+  clearTimeout(comboTimeout);
+  combo = 0;
+  lastHitAt = -Infinity;
+  renderCombo();
+}
 
-  playVoice(winAudio); 
+function renderCombo() {
+  const multiplied = combo >= comboThreshold;
+  comboText.textContent = multiplied ? combo + ' · ×2' : combo;
+  comboText.classList.toggle('is-multiplied', multiplied);
+  circle.classList.toggle('is-multiplied', multiplied);
+}
 
-  setTimeout(() => {
-    startFireworksAnimation();
+function moveCircle() {
+  const margin = 10;
+  const speechSpace = 50;
+  const size = Math.min(circleSize, arena.clientWidth - margin * 2, arena.clientHeight - margin * 2 - speechSpace);
+  const x = margin + Math.random() * (arena.clientWidth - size - margin * 2);
+  const y = margin + Math.random() * (arena.clientHeight - size - margin * 2 - speechSpace);
 
-    function onScreenClick() {
-      congratsMessage.style.display = 'none';
-      showUI();
-      stopFireworksAnimation();
-      window.removeEventListener('click', onScreenClick);
-    }
+  circle.style.width = size + 'px';
+  circle.style.height = size + 'px';
+  circle.style.left = x + 'px';
+  circle.style.top = y + 'px';
+}
 
-    window.addEventListener('click', onScreenClick);
-  }, 100);
+function hitCircle(event) {
+  event.stopPropagation();
+  const now = performance.now();
+  if (!playing || now >= roundEndsAt) {
+    if (playing) updateTimer(now);
+    return;
+  }
+
+  if (now - lastHitAt >= comboWindow) resetCombo();
+  lastHitAt = now;
+  combo++;
+  longestCombo = Math.max(longestCombo, combo);
+  score += combo >= comboThreshold ? 2 : 1;
+  scoreText.textContent = score;
+  renderCombo();
+  clearTimeout(comboTimeout);
+  comboTimeout = setTimeout(resetCombo, comboWindow);
+
+  if (sfxToggle.checked) playAudio(clickSound);
+  if (combo === comboThreshold) {
+    showSpeech('Double points! ×2');
+    playVoice(perfectAudio);
+  }
+
+  circleSize = Math.max(minimumSize, circleSize - 5);
+  moveCircle();
+}
+
+function showSpeech(message) {
+  clearTimeout(speechTimeout);
+  speech.textContent = message;
+  speech.style.opacity = 1;
+  speechTimeout = setTimeout(() => {
+    speech.style.opacity = 0;
+  }, 1000);
+}
+
+function playAudio(audio) {
+  audio.currentTime = 0;
+  audio.play().catch(() => {});
+}
+
+function playVoice(audio) {
+  if (!voiceToggle.checked || !audio) return;
+
+  activeVoice?.pause();
+  activeVoice = audio;
+  playAudio(audio);
 }
 
 let fireworks = [];
 let fireworksAnimating = false;
 let fireworksCanvas, ctx;
+let fireworksFrame;
+let fireworksTimeout;
 
 function startFireworksAnimation() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
   fireworksCanvas = document.getElementById('fireworksCanvas');
   ctx = fireworksCanvas.getContext('2d');
   fireworksCanvas.width = window.innerWidth;
@@ -127,10 +215,13 @@ function startFireworksAnimation() {
   fireworksAnimating = true;
   fireworks = [];
   animateFireworks();
+  fireworksTimeout = setTimeout(stopFireworksAnimation, 3500);
 }
 
 function stopFireworksAnimation() {
   fireworksAnimating = false;
+  clearTimeout(fireworksTimeout);
+  cancelAnimationFrame(fireworksFrame);
   if (ctx) ctx.clearRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
 }
 
@@ -220,157 +311,37 @@ function animateFireworks() {
     firework.draw();
   });
 
-  requestAnimationFrame(animateFireworks);
+  fireworksFrame = requestAnimationFrame(animateFireworks);
 }
 
-function moveCircle() {
-  const margin = 50;
-  const maxX = window.innerWidth - circleSize - margin;
-  const maxY = window.innerHeight - circleSize - margin;
-  const x = Math.random() * (maxX - margin) + margin;
-  const y = Math.random() * (maxY - margin) + margin;
+highScoreText.textContent = highScore;
+backgroundMusic.loop = true;
+window.addEventListener('click', () => playAudio(backgroundMusic), { once: true });
 
-  circle.style.width = circleSize + 'px';
-  circle.style.height = circleSize + 'px';
-  circle.style.left = x + 'px';
-  circle.style.top = y + 'px';
-  circle.style.display = 'block';
-}
+volumeSlider.addEventListener('input', () => {
+  const volume = Number(volumeSlider.value);
+  backgroundMusic.volume = volume;
+  volumeIcon.textContent = volume === 0 ? '🔇' : volume <= 0.5 ? '🔉' : '🔊';
+});
+
+voiceToggle.addEventListener('change', () => {
+  if (!voiceToggle.checked) activeVoice?.pause();
+});
+
+const greetingsInterval = setInterval(() => {
+  const greeting = greetings[greetingIndex];
+  showSpeech(greeting.text);
+  playVoice(greeting.audio);
+  greetingIndex = (greetingIndex + 1) % greetings.length;
+}, 2200);
 
 startBtn.addEventListener('click', startGame);
 restartBtn.addEventListener('click', startGame);
-
-const phrases = [
-  { text: 'Perfect! ✅', audio: perfectAudio },
-  { text: 'So good! 😮', audio: sogoodAudio },
-  { text: 'Love it 🥰', audio: loveitAudio },
-  { text: 'Great job! 👍', audio: greatAudio },
-  { text: 'Yay! 🎉', audio: jayAudio },
-  { text: 'Awesome! 🌟', audio: awnsomeAudio },
-];
-
-function circleClickHandler() {
-  if (!playing) return;
-
-  playSfx(clickSound);
-
-  score++;
-  scoreText.textContent = 'Score: ' + score;
-
-  if (circleSize > 35) {
-    circleSize -= 5;
-  }
-
-  const randomPhrase = phrases[Math.floor(Math.random() * phrases.length)];
-  speech.textContent = randomPhrase.text;
-  speech.style.opacity = 1;
-
-  playVoice(randomPhrase.audio);
-
-  setTimeout(() => {
-    speech.style.opacity = 0;
-  }, 800);
-
-  moveCircle();
-}
-
-
-const speech = document.querySelector('.speech');
-const openingSpeech = ['Hello!👋', 'Nice to meet you!😃', 'Ready to play?', 'Tap me if you can! 😉', '🥰'];
-
-function startIdleTalking() {
-  idleTalkingInterval = setInterval(() => {
-    speech.textContent = openingSpeech[idleTalkingIndex];
-    speech.style.opacity = 1;
-
-    if (idleTalkingIndex === 0) {
-      helloAudio.play();
-    } else if (idleTalkingIndex === 1) {
-      niceAudio.play();
-    } else if (idleTalkingIndex === 2) {
-      readytpAudio.play()
-    } else if (idleTalkingIndex === 3) {
-      tapmeAudio.play()
-    }
-
-    setTimeout(() => {
-      speech.style.opacity = 0;
-    }, 1000);
-
-    idleTalkingIndex++;
-    if (idleTalkingIndex >= openingSpeech.length) {
-      idleTalkingIndex = 4;
-    }
-  }, 2200);
-}
-
-function stopIdleTalking() {
-  clearInterval(idleTalkingInterval);
-  speech.style.opacity = 0;
-}
-
-backgroundMusic.loop = true;
-backgroundMusic.volume = 1.0;
-
-window.addEventListener('click', () => {
-  backgroundMusic.play();
-}, { once: true });
-
-volumeSlider.addEventListener('input', () => {
-  const volume = parseFloat(volumeSlider.value);
-  backgroundMusic.volume = volume;
-
-  volumeIcon.textContent =
-    volume === 0 ? '🔇' : volume <= 0.5 ? '🔉' : '🔊'; 
+circle.addEventListener('click', hitCircle);
+arena.addEventListener('click', () => {
+  if (playing) resetCombo();
 });
 
-document.addEventListener('DOMContentLoaded', () => {
-  highScoreText.textContent = 'High Score: ' + highScore; 
-});
-
-function playSfx(audio) {
-  if (sfxEnabled) {
-    audio.currentTime = 0;
-    audio.play();
-  }
-}
-
-function playVoice(audio) {
-  if (voiceEnabled) {
-    audio.currentTime = 0;
-    audio.play();
-  }
-}
-
-sfxtoggleMusicBtn.addEventListener('click', () => {
-  sfxEnabled = !sfxEnabled;
-  sfxtoggleMusicBtn.textContent = sfxEnabled ? '🔈' : '🔇';
-});
-
-voicetoggleSoundBtn.addEventListener('click', () => {
-  voiceEnabled = !voiceEnabled;
-  voicetoggleSoundBtn.textContent = voiceEnabled ? '🗣️' : '🔇';
-});
-
-startIdleTalking();
-
-const uiElements = [
-  highScoreText,
-  restartBtn,
-  document.querySelector('.volume-control'),
-  timerText,
-  scoreText,
-  circle,
-];
-
-function hideUI() {
-  uiElements.forEach((el) => {
-    if (el) el.style.display = 'none';
-  });
-}
-
-function showUI() {
-  uiElements.forEach((el) => {
-    if (el) el.style.display = '';
-  });
-}
+new ResizeObserver(() => {
+  if (playing) moveCircle();
+}).observe(arena);
