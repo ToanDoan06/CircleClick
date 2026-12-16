@@ -3,10 +3,8 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Click Game</title>
+    <title>Circle Click</title>
     <link rel="stylesheet" href="./css/style.css"/>
-</head>
-<script async src="https://gamepush.com/sdk/game-score.js?projectId=24856&publicToken=X3UF9uQERBuBevb71Fa9Dflf0q21naTW&callback=onGPInit"></script>
 <script>
     window.onGPInit = async (gp) => {
         console.log('GamePush SDK initialized');
@@ -24,39 +22,51 @@
         }
     };
 </script>
+<script async src="https://gamepush.com/sdk/game-score.js?projectId=24856&publicToken=X3UF9uQERBuBevb71Fa9Dflf0q21naTW&callback=onGPInit"></script>
+</head>
 <body>
+    <main class="game">
+        <header>
+            <h1>Circle Click</h1>
+            <div class="stats" aria-label="Round statistics">
+                <div><span>Score</span><strong id="score">0</strong></div>
+                <div><span>Time</span><strong id="timer">30s</strong></div>
+                <div><span>Combo</span><strong id="combo">0</strong></div>
+                <div><span>Best</span><strong id="highScoreText">0</strong></div>
+            </div>
+        </header>
 
-    <h1>Circle Click</h1>
-    <div id="score">Score: 0</div>
-    <div id="timer">Time: 30</div>
-    <div id="highScoreText">High Score: 0</div>
+        <section id="arena" class="arena" aria-label="Play area" data-state="ready">
+            <button id="circle" type="button" aria-label="Tap the circle" disabled>
+                <span class="eye left"></span>
+                <span class="eye right"></span>
+                <span class="mouth"><span class="teeth"></span><span class="tongue"></span></span>
+            </button>
+            <div class="speech" aria-hidden="true"></div>
+            <div id="intro" class="panel">
+                <p>Tap the circle for 30 seconds. Land 5 quick hits in a row for double points.</p>
+                <button id="start" class="action" type="button">Start Game</button>
+            </div>
+            <section id="results" class="panel" aria-labelledby="results-title" hidden>
+                <h2 id="results-title">Time’s up!</h2>
+                <p id="results-score"></p>
+                <p id="results-best"></p>
+                <p id="results-combo"></p>
+                <button id="restart" class="action" type="button">Play Again</button>
+            </section>
+        </section>
 
-    <div class="volume-control">
-        <span id="volume-icon">🔊</span>
-        <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="1.0" />
-    </div>
-
-    <div class="audio-controls">
-        <label><input type="checkbox" id="sfxToggle" checked> 🎵 Sfx</label>
-        <label><input type="checkbox" id="voiceToggle" checked> 🗣️ Voice</label>
-    </div>
-
-    <button id="start">Start Game</button>
-    <button id="restart">Restart</button>
-
-    <div id="circle">
-        <div class="eye left"></div>
-        <div class="eye right"></div>
-        <div class="mouth">
-            <div class="teeth"></div>
-            <div class="tongue"></div>
+        <div class="audio-controls">
+            <label class="volume-control">
+                <span id="volume-icon" aria-hidden="true">🔊</span>
+                <input id="volumeSlider" aria-label="Music volume" type="range" min="0" max="1" step="0.01" value="1" />
+            </label>
+            <label><input type="checkbox" id="sfxToggle" checked /> SFX</label>
+            <label><input type="checkbox" id="voiceToggle" checked /> Voice</label>
         </div>
-        <div class="speech">Ow!</div>
-    </div>
+    </main>
 
-    <canvas id="fireworksCanvas"></canvas>
-    <div id="congratsMessage"></div>
-
+    <canvas id="fireworksCanvas" aria-hidden="true"></canvas>
     <script src="./js/script.js"></script>
 </body>
 </html>
