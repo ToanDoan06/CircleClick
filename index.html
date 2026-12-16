@@ -1,62 +1,38 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="vi">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Click Game</title>
-    <link rel="stylesheet" href="./css/style.css"/>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#130f24">
+  <title>Săn Đĩa Bay</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="module" src="./js/hunt.js"></script>
 </head>
-<script async src="https://gamepush.com/sdk/game-score.js?projectId=24856&publicToken=X3UF9uQERBuBevb71Fa9Dflf0q21naTW&callback=onGPInit"></script>
-<script>
-    window.onGPInit = async (gp) => {
-        console.log('GamePush SDK initialized');
-        try {
-            await gp.player.ready;
-            console.log('Player synced with server');
-
-            await gp.ads.showPreloader();
-            console.log('Preloader shown');
-
-            gp.ads.showSticky();
-            console.log('Sticky ad shown');
-        } catch (error) {
-            console.error('SDK initialization error:', error);
-        }
-    };
-</script>
 <body>
-
-    <h1>Circle Click</h1>
-    <div id="score">Score: 0</div>
-    <div id="timer">Time: 30</div>
-    <div id="highScoreText">High Score: 0</div>
-
-    <div class="volume-control">
-        <span id="volume-icon">🔊</span>
-        <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="1.0" />
-    </div>
-
-    <div class="audio-controls">
-        <label><input type="checkbox" id="sfxToggle" checked> 🎵 Sfx</label>
-        <label><input type="checkbox" id="voiceToggle" checked> 🗣️ Voice</label>
-    </div>
-
-    <button id="start">Start Game</button>
-    <button id="restart">Restart</button>
-
-    <div id="circle">
-        <div class="eye left"></div>
-        <div class="eye right"></div>
-        <div class="mouth">
-            <div class="teeth"></div>
-            <div class="tongue"></div>
+  <main class="game">
+    <header>
+      <div class="brand"><span class="brand-icon" aria-hidden="true"></span><h1>Săn Đĩa Bay</h1></div>
+      <button id="sound" class="sound" type="button" aria-pressed="true">Âm thanh bật</button>
+    </header>
+    <section class="hud" aria-label="Thông số lượt chơi">
+      <div><span>Đợt</span><strong id="wave">— / 5</strong></div>
+      <div><span>Điểm</span><strong id="score">0000</strong></div>
+      <div><span>Đạn</span><strong id="ammo" aria-label="5 viên"><i></i><i></i><i></i><i></i><i></i></strong></div>
+    </section>
+    <section id="field" class="field" tabindex="-1" aria-label="Bầu trời có đĩa bay">
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <div id="targets" class="targets"></div>
+      <div class="field-hud"><span id="status" aria-live="polite"></span><span id="streak"></span></div>
+      <div id="wave-card" class="wave-card" aria-hidden="true" hidden><strong id="wave-title"></strong><span id="wave-caption"></span></div>
+      <div id="menu" class="menu">
+        <div class="menu-content">
+          <h2 id="menu-title">Sẵn sàng săn UFO?</h2>
+          <p id="menu-text">Chạm thẳng vào đĩa bay để bắn. Bạn có 5 viên đạn mỗi đợt.</p>
+          <button id="start" type="button">Bắt đầu săn</button>
         </div>
-        <div class="speech">Ow!</div>
-    </div>
-
-    <canvas id="fireworksCanvas"></canvas>
-    <div id="congratsMessage"></div>
-
-    <script src="./js/script.js"></script>
+      </div>
+    </section>
+    <footer><span>UFO vàng <strong>×3 điểm</strong></span><span>Kỷ lục <strong id="best">0000</strong></span></footer>
+  </main>
 </body>
 </html>
