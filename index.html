@@ -1,62 +1,47 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="vi">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Click Game</title>
-    <link rel="stylesheet" href="./css/style.css"/>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080f1b">
+  <title>Orbit Relay</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="module" src="./js/relay.js"></script>
 </head>
-<script async src="https://gamepush.com/sdk/game-score.js?projectId=24856&publicToken=X3UF9uQERBuBevb71Fa9Dflf0q21naTW&callback=onGPInit"></script>
-<script>
-    window.onGPInit = async (gp) => {
-        console.log('GamePush SDK initialized');
-        try {
-            await gp.player.ready;
-            console.log('Player synced with server');
-
-            await gp.ads.showPreloader();
-            console.log('Preloader shown');
-
-            gp.ads.showSticky();
-            console.log('Sticky ad shown');
-        } catch (error) {
-            console.error('SDK initialization error:', error);
-        }
-    };
-</script>
 <body>
+  <main class="game">
+    <header class="masthead">
+      <div class="wordmark">
+        <span class="wordmark-icon" aria-hidden="true"></span>
+        <h1>Orbit Relay</h1>
+      </div>
+      <button id="sound" class="sound" type="button" aria-pressed="true">Âm thanh</button>
+    </header>
 
-    <h1>Circle Click</h1>
-    <div id="score">Score: 0</div>
-    <div id="timer">Time: 30</div>
-    <div id="highScoreText">High Score: 0</div>
+    <section class="readout" aria-label="Trạng thái chuyến bay">
+      <div><span>Trạm đã qua</span><strong id="station-count">00</strong></div>
+      <div><span>Điểm</span><strong id="score">0000</strong></div>
+      <div class="fuel"><span>Nhiên liệu</span><strong id="fuel" aria-label="3 trên 3"><i></i><i></i><i></i></strong></div>
+    </section>
 
-    <div class="volume-control">
-        <span id="volume-icon">🔊</span>
-        <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="1.0" />
-    </div>
+    <section id="flight-deck" class="flight-deck" aria-describedby="instructions">
+      <canvas id="space" aria-hidden="true"></canvas>
+      <div class="deck-head">
+        <span id="flight-status"><i></i>Sẵn sàng</span>
+        <span>Kỷ lục <b id="record">0000</b></span>
+      </div>
+      <p id="feedback" aria-live="polite"></p>
+      <div id="result" class="result" hidden>
+        <h2>Hết nhiên liệu</h2>
+        <p id="result-detail"></p>
+      </div>
+    </section>
 
-    <div class="audio-controls">
-        <label><input type="checkbox" id="sfxToggle" checked> 🎵 Sfx</label>
-        <label><input type="checkbox" id="voiceToggle" checked> 🗣️ Voice</label>
-    </div>
-
-    <button id="start">Start Game</button>
-    <button id="restart">Restart</button>
-
-    <div id="circle">
-        <div class="eye left"></div>
-        <div class="eye right"></div>
-        <div class="mouth">
-            <div class="teeth"></div>
-            <div class="tongue"></div>
-        </div>
-        <div class="speech">Ow!</div>
-    </div>
-
-    <canvas id="fireworksCanvas"></canvas>
-    <div id="congratsMessage"></div>
-
-    <script src="./js/script.js"></script>
+    <section class="controls">
+      <p id="instructions">Chờ tia ngắm chuyển vàng rồi phóng tới trạm kế tiếp.</p>
+      <button id="launch" class="launch" type="button"><span id="launch-label">Bắt đầu</span><span class="arrow" aria-hidden="true"></span></button>
+      <p class="keys">Chạm nút hoặc nhấn <kbd>Space</kbd></p>
+    </section>
+  </main>
 </body>
 </html>
